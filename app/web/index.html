@@ -7,12 +7,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="analytix-favicon.png">
 
     <!-- Font chữ và định dạng giao diện -->
-    <link rel="stylesheet" href="style.css?v=767ee41dc724">
+    <link rel="stylesheet" href="style.css?v=b87801e6a273">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Material+Symbols+Outlined:wght@400&amp;display=swap">
 </head>
 <body>
     <!-- 1. SIDEBAR: thanh điều hướng bên trái -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
         <div>
             <!-- Logo ứng dụng -->
             <div class="brand">
@@ -38,28 +38,11 @@
         </div>
     </aside>
 
+    <!-- Lớp nền để đóng sidebar trên điện thoại -->
+    <div id="nav-backdrop" class="nav-backdrop" hidden></div>
+
     <!-- 2. KHU VỰC NỘI DUNG CHÍNH -->
     <div class="shell">
-        <!-- Thanh tiêu đề -->
-        <header>
-            <div class="header-left">
-                <button type="button" class="mobile" id="nav-toggle" aria-label="Menu">
-                    ☰
-                </button>
-                <span class="muted">Analytix</span>
-                <span class="muted">›</span>
-                <b id="breadcrumb">Tổng quan</b>
-            </div>
-
-            <!-- Khôi phục lựa chọn mặc định của trang hiện tại -->
-            <div class="header-right">
-                <button type="button" id="refresh" class="soft">
-                    <span data-icon="refresh"></span>
-                    Làm mới
-                </button>
-            </div>
-        </header>
-
         <!-- Nội dung của 5 trang được hiển thị từ các file JavaScript riêng -->
         <main id="app" aria-live="polite">
             <div class="card">Đang đọc dữ liệu đồ án…</div>
@@ -78,18 +61,27 @@
 
     <!-- 4. JAVASCRIPT: tải theo thứ tự phụ thuộc (defer) -->
     <!-- Cấu hình và biểu đồ dùng chung -->
-    <script src="common.js?v=860f66b7c789" defer></script>
-    <script src="charts.js?v=7320a3eceedc" defer></script>
+    <script src="common.js?v=5c6faf7326c1" defer></script>
+    <script src="charts.js?v=8119f1bf3217" defer></script>
 
     <!-- Nội dung của từng trang; forecast.js cung cấp hàm đánh giá chung -->
-    <script src="forecast.js?v=1056167d6374" defer></script>
-    <script src="overview.js?v=93c6c50983c9" defer></script>
-    <script src="customers.js?v=86885ef79d76" defer></script>
-    <script src="clusters.js?v=6ed6d9d532b2" defer></script>
-    <script src="models.js?v=f263c7165b54" defer></script>
+    <script src="forecast.js?v=f04b3be08b2f" defer></script>
+    <script src="overview.js?v=3879bbad9d66" defer></script>
+    <script src="business_data.js?v=4affbeb49d00" defer></script>
+    <script src="business_views.js?v=54b925b7c806" defer></script>
+    <script src="business_sales.js?v=16609adb39af" defer></script>
+    <script src="business_people.js?v=88898adc3eb2" defer></script>
+    <script src="business_orders.js?v=ba3c8fc2ff31" defer></script>
+    <script src="business_returns.js?v=675306f3ea5d" defer></script>
+    <script src="business_inventory.js?v=7ac4bab14112" defer></script>
+    <script src="business_marketing.js?v=8f924aa9dbd3" defer></script>
+    <script src="customers.js?v=43e023c9004f" defer></script>
+    <script src="clusters.js?v=0dd2e0c6102c" defer></script>
+    <script src="models.js?v=decaef27f493" defer></script>
 
     <!-- Tương tác, xuất CSV và khởi động ứng dụng -->
-    <script src="interactions.js?v=27e5c2842311" defer></script>
-    <script src="app.js?v=7d4c321f3fff" defer></script>
+    <script src="interactions.js?v=50e05a272bb5" defer></script>
+    <script src="chart_zoom.js?v=071872beb01a" defer></script>
+    <script src="app.js?v=04ab219ade20" defer></script>
 </body>
 </html>

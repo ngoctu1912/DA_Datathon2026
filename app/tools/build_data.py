@@ -10,6 +10,8 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.preprocessing import StandardScaler
 
 from cluster_views import BINS, add_views
+from cluster_filters import build_filtered_views
+from business_ranges import build_range_data, save_range_data
 
 # 1. CÁC HÀM ĐỌC VÀ CHUYỂN ĐỔI DỮ LIỆU
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / 'web/dashboard.json'
@@ -308,6 +310,7 @@ def build_cluster_data(data, model_dir):
         'source': 'PC03, PC06; TN1, K-Means k=3; PCA lấy mẫu 3.500 để hiển thị'
     }
     add_views(data, rfm)
+    data["clusterFilteredViews"] = build_filtered_views(data, rfm)
 
 # 3B. ĐỌC KẾT QUẢ THỰC NGHIỆM PHÂN CỤM TỪ NOTEBOOK PC03
 def read_cluster_experiments(notebook):
@@ -435,6 +438,8 @@ def main():
 
     print('[4/4] Xuất dữ liệu cho web', flush=True)
     save_dashboard(data, args.out)
+    # Đồng bộ thêm dữ liệu cho bộ lọc ngày của Bài toán 1.
+    save_range_data(build_range_data(raw_dir), args.out.with_name("business_data.json.gz"))
 
 
 if __name__ == '__main__':

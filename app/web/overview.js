@@ -1,7 +1,7 @@
 'use strict';
-
 // TRANG TỔNG QUAN
 // Đếm phần tử nhỏ hơn mốc bắt đầu trong danh sách đã sắp xếp.
+
 function countBefore(sortedDays, startIndex) {
     let left = 0;
     let right = sortedDays.length;
@@ -9,14 +9,15 @@ function countBefore(sortedDays, startIndex) {
         const middle = Math.floor((left + right) / 2);
         if (sortedDays[middle] < startIndex) {
             left = middle + 1;
-        } else {
+        }
+        else {
             right = middle;
         }
     }
     return left;
 }
-
 // Tính KPI theo khoảng ngày, bao gồm cả ngày đầu và ngày cuối.
+
 function overviewPeriod(start, end) {
     const daily = D.overviewDaily;
     const first = daily.findIndex(row => row.date === start);
@@ -25,12 +26,18 @@ function overviewPeriod(start, end) {
         throw new Error('Khoảng ngày không hợp lệ hoặc nằm ngoài dữ liệu.');
     }
     const period = {
-        start, end, customers: 0, products: 0, orders: 0,
-        repeat: 0, revenue: 0, cogs: 0,
-        topCategory: 'Không ghi nhận', topShare: 0
+        start,
+        end,
+        customers: 0,
+        products: 0,
+        orders: 0,
+        repeat: 0,
+        revenue: 0,
+        cogs: 0,
+        topCategory: 'Không ghi nhận',
+        topShare: 0
     };
     const categoryTotals = new Map();
-
     // Đếm lần xuất hiện đầu tiên trong kỳ, tránh cộng trùng khách/SKU.
     for (const row of daily.slice(first, last + 1)) {
         period.orders += row.orders;
@@ -42,7 +49,6 @@ function overviewPeriod(start, end) {
             categoryTotals.set(category, (categoryTotals.get(category) || 0) + revenue);
         }
     }
-
     // Revenue và COGS từ sales.csv; danh mục từ dòng sản phẩm.
     const series = D.history.filter(row => row.Date >= start && row.Date <= end);
     for (const row of series) {
@@ -57,8 +63,8 @@ function overviewPeriod(start, end) {
     }
     return { period, series };
 }
-
 // Bộ lọc chỉ áp dụng khi nhấn Áp dụng; Đặt lại về toàn kỳ.
+
 function overviewDateFilter(start, end) {
     const min = esc(D.dates.start);
     const max = esc(D.dates.end);
@@ -78,16 +84,19 @@ function overviewDateFilter(start, end) {
             <button class="soft" type="button" data-action="overviewReset">Đặt lại</button>
         </form>`;
 }
-
 // Chọn mức tổng hợp phù hợp với số ngày, hoặc dùng lựa chọn thủ công.
+
 function resolveOverviewGrain(dayCount, preference) {
-    if (['day', 'month', 'year'].includes(preference)) return preference;
-    if (dayCount <= 93) return 'day';
-    if (dayCount <= 730) return 'month';
+    if (['day', 'month', 'year'].includes(preference))
+        return preference;
+    if (dayCount <= 93)
+        return 'day';
+    if (dayCount <= 730)
+        return 'month';
     return 'year';
 }
-
 // Bộ điều khiển riêng của biểu đồ: không thay đổi khoảng ngày KPI.
+
 function overviewChartControls() {
     const choices = [
         ['auto', 'Tự động'],
@@ -97,30 +106,33 @@ function overviewChartControls() {
     ];
     return `<div class="overview-chart-controls">
         <div class="tabs" role="group" aria-label="Mức tổng hợp biểu đồ">
-            ${choices.map(([value, text]) => {
-                const active = state.overviewGrain === value;
-                return `<button type="button" data-action="overviewGrain"
+            ${choices.map(
+        ([value, text]) => {
+            const active = state.overviewGrain === value;
+            return `<button type="button" data-action="overviewGrain"
                     data-value="${value}" class="${active ? 'active' : ''}"
                     aria-pressed="${active}">${text}</button>`;
-            }).join('')}
+        }
+    ).join(
+        ''
+    )}
         </div>
         ${legend(['Doanh thu', 'Giá vốn (COGS)'])}
     </div>`;
 }
-
 // Tổng hợp sau khi đã lọc ngày: không cộng các tháng/năm ngoài kỳ.
+
 function overviewRevenueChart(series, period) {
     const grain = resolveOverviewGrain(series.length, state.overviewGrain);
     const grouped = group(series, grain);
     const labels = { day: 'ngày', month: 'tháng', year: 'năm' };
-    const detail = `Theo ${labels[grain]} • ${fmt(grouped.length)} mốc dữ liệu`;
-    const autoNote = state.overviewGrain === 'auto' ? ' (tự động)' : '';
-
+    const detail = `${fmt(grouped.length)} mốc dữ liệu`;
+    const autoNote = state.overviewGrain === 'auto' ? '' : '';
     return card(
         'Doanh thu & COGS',
-        `Tổng hợp từ sales.csv • ${detail}${autoNote}`,
+        `Tổng hợp từ sales.csv | ${detail}${autoNote}`,
         lineChart(grouped, ['Revenue', 'COGS'], 300, colors, true, { overview: true })
-            + `<div class="chart-footer">
+        + `<div class="chart-footer">
                     <span>Revenue: ${money(period.revenue)}</span>
                     <span>COGS: ${money(period.cogs)}</span>
                     <span>Tỷ lệ giá vốn: ${period.revenue ? pct(period.cogs / period.revenue) : '—'}</span>
@@ -140,31 +152,29 @@ function overview() {
     const score = scoreFor(forecastData.best);
     const next = forecastData.future[forecastData.best] || [];
     const futureSeries = seriesForecast(forecastData.best, 'future', 90, 'Revenue');
-
     // 2. Hiển thị khoảng ngày đã áp dụng.
     const heading = head(
         'Tổng quan',
-        `${date(start)} – ${date(end)} • Dữ liệu DATATHON 2026`,
+        `${date(start)} – ${date(end)} | Dữ liệu DATATHON 2026`,
         overviewDateFilter(start, end)
     );
-
     // 3. KPI luôn cùng phạm vi ngày, kể cả khi chọn toàn kỳ.
     const kpis = [
         metric('KHÁCH HÀNG', fmt(period.customers), 'Có đơn trong kỳ', 'groups'),
         metric('ĐƠN HÀNG', fmt(period.orders), 'Mọi trạng thái đơn', 'shopping_bag'),
         metric('DOANH THU', money(period.revenue), 'Revenue trước giảm giá', 'payments'),
         metric('SẢN PHẨM', fmt(period.products), 'SKU phát sinh đơn trong kỳ', 'inventory')
-    ].join('');
-
+    ].join(
+        ''
+    );
     // 4. Biểu đồ dùng cùng khoảng ngày với KPI, có độ chi tiết tùy chọn.
     const revenueChart = overviewRevenueChart(series, period);
-
     // 5. Hai thẻ mô hình dùng mốc dữ liệu cố định, không lọc theo kỳ kinh doanh.
     const clusterChart = card(
         'Phân khúc khách hàng (PCA)',
-        'K-Means • TN1, k=3 • mốc 31/12/2022 (cố định)',
+        'K-Means | TN1, k=3 | mốc 31/12/2022',
         donut(cluster.segments.map(s => ({ name: s.name, n: s.n })), fmt(cluster.n))
-            + `<div class="chart-footer">
+        + `<div class="chart-footer">
                 <span>Silhouette ${fmt(cluster.silhouette, 4)}</span>
                 <button class="link" data-go="clusters">Xem phân cụm →</button>
             </div>`,
@@ -172,27 +182,33 @@ function overview() {
     );
     const forecastChart = card(
         'Dự báo doanh thu (+90 ngày)',
-        'Hybrid Ensemble • dự báo ngoài mẫu 2023',
+        'Hybrid Ensemble | dự báo ngoài mẫu 2023',
         lineChart(futureSeries, ['Thực tế', 'Dự báo'], 225, ['#64748b', '#465fd4'])
-            + `<div class="chart-footer">
+        + `<div class="chart-footer">
                 <span>MAE test: ${money(score?.mae)}</span>
                 <span>R² test: ${fmt(score?.r2, 4)}</span>
                 <button class="link" data-go="forecast">Chi tiết →</button>
             </div>`,
         legend(['Thực tế', 'Dự báo'], ['#64748b', '#465fd4'])
     );
-
     // 6. Thẻ nhận định bổ sung.
     const highlights = [
-        mini('category', 'Top danh mục đóng góp', period.topCategory,
-            `${pct(period.topShare)} Revenue dòng hàng trong kỳ`),
-        mini('repeat', 'Khách mua lại', fmt(period.repeat) + ' khách',
-            'Có từ 2 đơn delivered trong kỳ'),
-        mini('trending_up', 'Dự báo 90 ngày',
+        mini(
+            'category',
+            'Top danh mục đóng góp',
+            period.topCategory,
+            `${pct(period.topShare)} Revenue dòng hàng trong kỳ`
+        ),
+        mini('repeat', 'Khách mua lại', fmt(period.repeat) + ' khách', 'Có từ 2 đơn delivered trong kỳ'),
+        mini(
+            'trending_up',
+            'Dự báo 90 ngày',
             next.length ? money(next.slice(0, 90).reduce((sum, row) => sum + row.Revenue, 0)) : 'Chưa có',
-            '01/01/2023 – 31/03/2023; chưa có nhãn')
-    ].join('');
-
+            '01/01/2023 – 31/03/2023; chưa có nhãn'
+        )
+    ].join(
+        ''
+    );
     // 7. Ghép các phần thành giao diện trang Tổng quan.
     return `
         ${heading}

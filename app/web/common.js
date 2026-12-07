@@ -1,20 +1,16 @@
 'use strict';
-
 // CẤU HÌNH CHUNG VÀ TRẠNG THÁI ỨNG DỤNG
 const $ = s => document.querySelector(s), app = $('#app');
-
 const pages = [
     ['overview', 'Tổng quan', 'dashboard'],
-    ['customers', 'Phân tích khách hàng', 'monitoring'],
+    ['customers', 'Phân tích kinh doanh', 'monitoring'],
     ['clusters', 'Phân cụm khách hàng', 'group_work'],
     ['forecast', 'Dự báo doanh thu', 'trending_up'],
-    ['models', 'Mô hình ML', 'memory']
+    ['models', 'Đánh giá mô hình', 'memory']
 ];
-
 const colors = [
     '#465fd4', '#059669', '#e49a3b', '#a78bfa', '#64748b', '#e76b7c'
 ];
-
 const iconPaths = {
     dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     monitoring: 'M3 3v18h18 M7 16l4-5 4 3 6-8',
@@ -37,73 +33,83 @@ const iconPaths = {
 };
 
 function icon(n) {
-    return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${
-        iconPaths[n] || iconPaths.insights
-    }"/></svg>`;
+    return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPaths[n] || iconPaths.insights}"/></svg>`;
 }
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
-
 let D; // Dữ liệu từ dashboard.json
 let route; // Trang đang mở
 // Mỗi trang có bộ lọc riêng. Làm mới chỉ đặt lại trang đang mở.
-const pageDefaults = Object.freeze({
-    overview: Object.freeze({
-        overviewStart: null,
-        overviewEnd: null,
-        overviewGrain: 'auto'
-    }),
-    customers: Object.freeze({
-        customers: 'year',
-        cat: 'all',
-        region: 'all',
-        status: 'all',
-        grain: 'month',
-        rankingTab: 'products'
-    }),
-    clusters: Object.freeze({
-        hist: 'Recency',
-        clusterAlgorithm: 'main',
-        clusterK: '3',
-        clusterWindow: 'all'
-    }),
-    forecast: Object.freeze({
-        forecastMode: 'test',
-        horizon: 90,
-        target: 'Revenue',
-        method: null
-    }),
-    models: Object.freeze({
-        modelTask: 'cluster',
-        modelClusterScope: 'full',
-        modelClusterAlgorithm: 'all',
-        modelSplit: 'validation',
-        modelTarget: 'Revenue',
-        modelFilter: 'all'
-    })
-});
-
+const pageDefaults = Object.freeze(
+    {
+        overview: Object.freeze(
+            {
+                overviewStart: null,
+                overviewEnd: null,
+                overviewGrain: 'auto'
+            }
+        ),
+        customers: Object.freeze(
+            {
+                customersStart: null,
+                customersEnd: null,
+                cat: 'all',
+                region: 'all',
+                status: 'all',
+                grain: 'month',
+                rankingTab: 'products',
+                businessTab: 'sales',
+                salesMetric: 'Revenue',
+                profileDim: 'age_group',
+                inventoryCategory: 'all'
+            }
+        ),
+        clusters: Object.freeze(
+            {
+                hist: 'Recency',
+                clusterAlgorithm: 'main',
+                clusterK: '3',
+                clusterWindow: 'all',
+                clusterSegment: 'all'
+            }
+        ),
+        forecast: Object.freeze(
+            {
+                forecastMode: 'test',
+                horizon: 90,
+                target: 'Revenue',
+                method: null
+            }
+        ),
+        models: Object.freeze(
+            {
+                modelTask: 'cluster',
+                modelClusterScope: 'full',
+                modelClusterAlgorithm: 'all',
+                modelSplit: 'validation',
+                modelTarget: 'Revenue',
+                modelFilter: 'all'
+            }
+        )
+    }
+);
 const state = Object.assign({}, ...Object.values(pageDefaults));
-
 let exportRows = []; // Dữ liệu xuất CSV của trang hiện tại
-
 // ĐỊNH DẠNG DỮ LIỆU VÀ NHÃN HIỂN THỊ
-const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[c]));
-
+const esc = x => String(x ?? '').replace(
+    /[&<>"']/g,
+    c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c])
+);
 const fmt = (x, d = 0) => x != null && Number.isFinite(+x) ? (+x).toLocaleString('vi-VN', { maximumFractionDigits: d }) : '—';
-
 const pct = x => fmt(x * 100, 1) + '%';
-
 const money = x => {
     if (x == null || !Number.isFinite(+x))
         return '—';
     let a = Math.abs(x);
     return a >= 1e9 ? fmt(x / 1e9, 2) + ' tỷ' : a >= 1e6 ? fmt(x / 1e6, 2) + ' triệu' : fmt(x, 0);
 };
-
 const date = x => String(x).slice(0, 10).split('-').reverse().join('/');
-
 const short = m => m === D.forecast.best ? 'Hybrid Ensemble' : m === D.forecast.validationBest ? 'Mùa vụ + hiệu ứng thứ' : m;
 
 function label(s) {
@@ -121,97 +127,69 @@ function label(s) {
         not_as_described: 'Không như mô tả'
     })[s] || s;
 }
-
 // THÀNH PHẦN GIAO DIỆN DÙNG CHUNG
+
 function option(id, opts, value) {
-    return `<select class="select" id="${
-        id
-    }" aria-label="${
-        id
-    }">${
-        opts.map(o => {
-        let [v, t] = Array.isArray(o) ? o : [o, o];
-        return `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`;
-    }).join('')
-    }</select>`;
+    return `<select class="select" id="${id}" aria-label="${id}">${opts.map(
+        o => {
+            let [v, t] = Array.isArray(o) ? o : [o, o];
+            return `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`;
+        }
+    ).join(
+        ''
+    )}</select>`;
 }
 
 function tabs(id, opts, val) {
-    return `<div class="tabs" aria-label="${
-        id
-    }">${
-        opts.map(([v, t]) => `<button data-tab="${
-        id
-    }" data-value="${
-        esc(v)
-    }" class="${
-        String(v) === String(val) ? 'active' : ''
-    }">${
-        esc(t)
-    }</button>`).join('')
-    }</div>`;
+    return `<div class="tabs" aria-label="${id}">${opts.map(
+        ([v, t]) => `<button data-tab="${id}" data-value="${esc(v)}" class="${String(v) === String(val) ? 'active' : ''}">${esc(t)}</button>`
+    ).join(
+        ''
+    )}</div>`;
 }
-
 const periods = [['30', '30 ngày'], ['quarter', 'Quý'], ['year', 'Năm'], ['all', 'Toàn kỳ']];
+// Tiêu đề trang: nút Làm mới nằm cùng hàng, bộ lọc nằm bên dưới.
 
 function head(title, sub, controls = '', eye = '') {
-    return `<div class="page-head"><div>${
-        eye ? `<div class="eyebrow">${esc(eye)}</div>` : ''
-    }<h1>${
-        esc(title)
-    }</h1>${sub ? `<p class="subtitle">${esc(sub)}</p>` : ''}</div><div class="controls">${
-        controls
-    }</div></div>`;
+    return `<div class="page-head">
+        <div class="page-title-row">
+            <button type="button" class="mobile" id="nav-toggle"
+                aria-label="Mở menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+            <div class="page-title-text">
+                ${eye ? `<div class="eyebrow">${esc(eye)}</div>` : ''}
+                <h1>${esc(title)}</h1>
+                ${sub ? `<p class="subtitle">${esc(sub)}</p>` : ''}
+            </div>
+            <button type="button" id="refresh" class="soft" data-action="refresh">
+                ${icon('refresh')} Làm mới
+            </button>
+        </div>
+        ${controls ? `<div class="controls page-controls">${controls}</div>` : ''}
+    </div>`;
 }
 
 function metric(title, val, detail, ic = 'insights') {
-    return `<div class="card metric"><div class="metric-label">${
-        esc(title)
-    } ${
-        icon(ic)
-    }</div><div class="metric-value">${
-        esc(val)
-    }</div><div class="metric-note">${
-        esc(detail)
-    }</div></div>`;
+    return `<div class="card metric"><div class="metric-label">${esc(title)} ${icon(ic)}</div><div class="metric-value">${esc(val)}</div><div class="metric-note">${esc(detail)}</div></div>`;
 }
 
 function mini(ic, title, val, note) {
-    return `<div class="card mini"><div class="mini-icon">${
-        icon(ic)
-    }</div><div><div class="eyebrow">${
-        esc(title)
-    }</div><strong>${
-        esc(val)
-    }</strong><p>${
-        esc(note)
-    }</p></div></div>`;
+    return `<div class="card mini"><div class="mini-icon">${icon(ic)}</div><div><div class="eyebrow">${esc(title)}</div><strong>${esc(val)}</strong><p>${esc(note)}</p></div></div>`;
 }
 
 function card(title, sub, body, right = '') {
-    return `<section class="card"><div class="card-head"><div><h2>${
-        esc(title)
-    }</h2>${
-        sub ? `<p class="subtitle">${esc(sub)}</p>` : ''
-    }</div>${
-        right
-    }</div>${
-        body
-    }</section>`;
+    return `<section class="card"><div class="card-head"><div><h2>${esc(title)}</h2>${sub ? `<p class="subtitle">${esc(sub)}</p>` : ''}</div>${right}</div>${body}</section>`;
 }
 
 function table(headers, rows) {
-    return `<div class="table-wrap"><table><thead><tr>${
-        headers.map(h => `<th>${esc(h)}</th>`).join('')
-    }</tr></thead><tbody>${
-        rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')
-    }</tbody></table></div>`;
+    return `<div class="table-wrap"><table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function legend(names, cs = colors) {
-    return `<div class="legend">${
-        names.map((s, i) => `<span><i class="dot" style="background:${cs[i % cs.length]}"></i>${esc(s)}</span>`).join('')
-    }</div>`;
+    return `<div class="legend">${names.map(
+        (s, i) => `<span><i class="dot" style="background:${cs[i % cs.length]}"></i>${esc(s)}</span>`
+    ).join(
+        ''
+    )}</div>`;
 }
 
 function notice(t) {

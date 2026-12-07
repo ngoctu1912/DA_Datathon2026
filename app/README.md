@@ -47,7 +47,7 @@ Analytix/
 │   ├── common.js                  # cấu hình, trạng thái, thành phần chung
 │   ├── charts.js                  # biểu đồ SVG và tổng hợp thời gian
 │   ├── overview.js                # trang Tổng quan
-│   ├── customers.js               # trang Phân tích khách hàng
+│   ├── customers.js               # trang Phân tích kinh doanh
 │   ├── clusters.js                # trang Phân cụm khách hàng
 │   ├── forecast.js                # trang Dự báo doanh thu
 │   ├── models.js                  # trang Mô hình ML
@@ -106,8 +106,8 @@ python tools/build_data.py ../DA_Datathon2026
 
 ## 5. Chức năng
 
-- Tổng quan: KPI toàn kỳ / 30 ngày / quý / năm, Revenue/COGS, quy mô cụm, dự báo 90 ngày.
-- Phân tích khách hàng: giữ nội dung mẫu phân tích kinh doanh; lọc kỳ, danh mục, khu vực, trạng thái; biểu đồ ngày/tháng/quý/năm (toàn lịch sử tối thiểu theo tháng), đơn hàng, hoàn trả, top sản phẩm, khuyến mãi, cảnh báo tồn kho. Kỳ được tính lùi từ ngày cuối dữ liệu 31/12/2022, không theo ngày hiện tại.
+- Tổng quan: KPI theo khoảng ngày tùy chọn, Revenue/COGS, quy mô cụm, dự báo 90 ngày.
+- Phân tích kinh doanh: giữ nội dung mẫu phân tích kinh doanh; lọc kỳ, danh mục, khu vực, trạng thái; biểu đồ ngày/tháng/quý/năm (toàn lịch sử tối thiểu theo tháng), đơn hàng, hoàn trả, top sản phẩm, khuyến mãi, cảnh báo tồn kho. Kỳ được tính lùi từ ngày cuối dữ liệu 31/12/2022, không theo ngày hiện tại.
 - Phân cụm khách hàng: K-Means TN1 k=3 từ CSV bàn giao, PCA, phân bố RFM, hồ sơ cụm, bộ lọc Recency; đối chứng K-Means/GMM/Hierarchical k=2–6 và DBSCAN trên mẫu 5.000 khách. Chọn thuật toán và số cụm để xem các kết quả đã tính. Không nhầm nhãn đối chứng với nhãn bàn giao.
 - Dự báo doanh thu: chọn mô hình, chỉ tiêu Revenue/COGS, 30/90/180/548 ngày, test hoặc kỳ Kaggle; đường thực tế/dự báo, metric test, residual, bảng so sánh, siêu tham số, xuất submission đủ 548 ngày và đúng 3 cột. Huấn luyện thực hiện qua script Python ở mục 4.
 - Mô hình ML: hai tab Phân cụm khách hàng và Dự báo doanh thu. Phân cụm đọc 14 cấu hình K-Means toàn tập và 36 cấu hình đối chứng từ bảng đã lưu trong PC03; không trộn hai phạm vi đánh giá. Dự báo giữ bảng so sánh validation/test và biểu đồ sai số. Làm mới mặc định về Phân cụm / K-Means toàn tập; tab Dự báo mặc định Validation.
@@ -173,3 +173,70 @@ là dữ liệu tổng hợp để tính đúng KPI, không chứa ID khách hà
 - Chọn Từ ngày / Đến ngày, nhấn Áp dụng. KPI và biểu đồ doanh thu cùng lấy dữ liệu trong khoảng đó (bao gồm hai ngày đầu/cuối).
 - Trong biểu đồ Doanh thu & COGS, chọn Ngày, Tháng hoặc Năm để đổi cách tổng hợp mà không đổi khoảng ngày. Tự động: đến 93 ngày dùng ngày, đến 730 ngày dùng tháng, dài hơn dùng năm. Tháng/năm không trọn kỳ chỉ cộng những ngày nằm trong bộ lọc. Di chuột để xem giá trị từng mốc. Đặt lại đưa khoảng ngày về toàn kỳ và độ chi tiết về Tự động.
 - Làm mới khôi phục bộ lọc mặc định của trang đang xem; không đổi bộ lọc các trang khác. Để đọc JSON mới sau khi chạy pipeline import, tải lại trang bằng trình duyệt.
+
+
+### Bộ lọc khoảng ngày — Bài toán 1 (Phân tích kinh doanh)
+
+- Mặc định toàn kỳ 04/07/2012–31/12/2022. Chọn Từ ngày, Đến ngày rồi nhấn Áp dụng.
+- Danh mục, khu vực, trạng thái, tab xếp hạng và mức tổng hợp biểu đồ hoạt động cùng khoảng ngày đã áp dụng.
+- Đặt lại chỉ khôi phục khoảng ngày; Làm mới khôi phục toàn bộ bộ lọc của trang.
+- KPI, Top sản phẩm/danh mục, hoàn trả, khuyến mãi và CSV dùng cùng phạm vi lọc. Tồn kho lấy ảnh chụp toàn hệ thống gần nhất tại hoặc trước ngày cuối kỳ (không có thì báo chưa có dữ liệu).
+- Khách hàng/đơn hàng được đếm không trùng. Tỷ lệ hoàn trả giữ cách tính theo ngày đặt đơn, không giới hạn ngày trả hàng.
+- `web/business_data.js` tổng hợp dữ liệu theo bộ lọc; `web/business_data.json.gz` lưu tổng hợp ngày, không chứa ID khách hàng, mã đơn hoặc địa chỉ. Dữ liệu này chỉ tải khi vào trang Phân tích kinh doanh.
+- `dashboard.json` và các mô hình gốc được giữ nguyên. Các nhóm `periods` cũ vẫn được lưu để đối chiếu, nhưng Bài toán 1 không còn sử dụng chúng để lọc.
+
+Tái tạo riêng dữ liệu Bài toán 1 khi CSV nguồn thay đổi (không huấn luyện lại ML):
+
+```bash
+python3 tools/business_ranges.py /duong/dan/DA_Datathon2026
+```
+
+Nếu chạy `tools/build_data.py` để cập nhật toàn bộ dashboard, dữ liệu lọc ngày cũng được tạo lại tự động. Không đưa thư mục `data/raw`, `.env.local` hoặc thông tin đăng nhập lên hosting. Khi triển khai Vercel, giữ project đã liên kết trên máy và chạy `npx vercel --prod` trong thư mục `web`. Kiểm tra quyền công khai dữ liệu tổng hợp trước khi deploy.
+
+
+## Bài toán 1 — sáu nghiệp vụ (NV01–NV06)
+
+- Sidebar đổi tên thành **Phân tích kinh doanh**; đường dẫn `#customers` giữ nguyên để không hỏng liên kết cũ.
+- Sáu tab: Bán hàng, Khách hàng, Đơn hàng, Hoàn trả, Tồn kho, Marketing. Bộ lọc ngày dùng chung; danh mục/khu vực/trạng thái áp dụng ở Bán hàng; Tồn kho có danh mục riêng. Các tab khác phân tích mọi giao dịch theo ngày nguồn. Không dùng bộ lọc đơn để cắt các bảng web/snapshot độc lập.
+- Bán hàng: Revenue/COGS, Net, YoY (chỉ hai năm đủ lịch), mùa vụ, MA7/MA30, xếp hạng theo Revenue/Net/lượng ở cấp mã sản phẩm, danh mục, segment; Pareto và xu hướng top 5 tính trên đơn delivered, giữ ngày/khu vực/danh mục nhưng không đổi theo lọc trạng thái.
+- Khách hàng: đếm khách và khách mua lại không trùng bằng ngày xuất hiện trước, nhóm hồ sơ và AOV, đăng ký theo signup_date; phân bố số đơn và Recency của NV02 ở phạm vi toàn kỳ riêng biệt.
+- Đơn hàng: Net và Payment cộng ở cấp đơn, phương thức/thiết bị, COD/non-COD, tỷ lệ trạng thái, mốc ngày ship/delivery (không phải SLA).
+- Hoàn trả: Refund/dòng trả theo return_date; tỷ lệ hoàn trả và Refund vượt Payment tính trên cohort ngày đặt, dùng toàn bộ returns đã ghi nhận tới cuối lịch sử. Hai phạm vi không được đánh đồng.
+- Tồn kho: chỉ cộng stock_on_hand trong cùng snapshot; ngày không có snapshot không gán 0. Fill rate, Days of Supply, Sell-through là số nguồn/mean trên dòng quan sát. Không suy chính sách tồn kho thực tế.
+- Marketing: có mã nếu ít nhất một trong hai ô mã; Discount cộng một lần mỗi dòng, lượt tham chiếu mã không dùng làm tổng tiền; web độc lập từ 2013, bounce rate giữ số nguồn, không gọi Pearson là hiệu quả nhân quả.
+- Các bảng kết quả gốc và insight/đề xuất TH01.5 nằm trong mục gập mở cuối từng tab, có ô nguồn và nhãn phạm vi gốc, không thay đổi theo bộ lọc ngày. Đây là các kết quả nghiệp vụ chọn lọc, không chép toàn bộ bảng kiểm toán 68 KPI/38 đối soát.
+- CSV xuất bảng được ghi rõ tên nút theo từng tab, không phải toàn bộ dữ liệu của nghiệp vụ.
+
+### Tạo lại dữ liệu
+
+Các file `web/business_*.json.gz` là JSON nén GZIP, tải riêng từng tab. Không cần giải nén để chạy app. Trình duyệt hiện đại có `DecompressionStream` sẽ tự giải nén. `dashboard.json` và các trang ML giữ nguyên. Các file nén không xuất mã đơn hoặc mã khách. Dữ liệu đã tổng hợp vẫn cần được phép công khai trước khi deploy.
+
+```bash
+python3 tools/business_ranges.py /duong/dan/DA_Datathon2026
+python3 tools/business_details.py /duong/dan/DA_Datathon2026
+```
+
+Script thứ hai đọc CSV gốc và notebook NV01–NV06, TH01; không huấn luyện ML. Dùng đúng bộ notebook bàn giao 26/11/2026 vì bảng nguồn được truy vết theo ô. Không cần chạy hai script trên nếu dùng file đóng gói sẵn.
+
+### Triển khai
+
+Thay thế bản app cũ bằng thư mục app mới (giữ thư mục `.vercel` đã liên kết ở `web/` nếu đang cập nhật cùng dự án). Xóa các bản `business_*.json` **không nén** còn sót của bản cũ để tránh tải dư lên hosting; giữ `dashboard.json`. Chạy local `python3 run_local.py`, kiểm tra đường dẫn Terminal. Từ thư mục `web` đã liên kết dự án Vercel, chạy `npx vercel --prod`. Chưa xác nhận môi trường hosting thực tế.
+
+### Kiểm tra bản bàn giao
+
+Chromium: nạp HTML/CSS/JS và dữ liệu GZIP thực tế qua bộ giả lập fetch cục bộ; kiểm tra chuyển sáu tab, bộ lọc, một ngày, kỳ không có snapshot, Làm mới, sidebar di động và bốn trang còn lại. Không phát hiện pageerror. Kiểm tra trực tiếp hosting chưa thực hiện. Đối chiếu CSV: 646.945 đơn, 90.246 khách có đơn, 67.888 khách mua lại (mọi trạng thái), 39.939 dòng returns, 3.640 đơn Refund vượt Payment >0,05 ĐVT, 296 mã đạt 80% quantity delivered. Khoảng 01/08–31/10/2021: 7.487 đơn, 6.731 khách; Revenue 208,81 triệu và COGS 221,54 triệu. `dashboard.json`, logo, và mã nguồn bốn trang khác không đổi.
+
+
+## Mã nguồn giao diện sau khi tổ chức lại
+
+- `web/business_views.js`: tải dữ liệu và các hàm dùng chung của Bài toán 1.
+- `web/business_sales.js`: bán hàng và bảng xếp hạng.
+- `web/business_people.js`: khách hàng.
+- `web/business_orders.js`: đơn hàng.
+- `web/business_returns.js`: hoàn trả.
+- `web/business_inventory.js`: tồn kho.
+- `web/business_marketing.js`: marketing.
+- `web/customers.js`: điều hướng sáu tab, bộ lọc ngày.
+- `web/charts.js`: các hàm vẽ biểu đồ; `web/chart_zoom.js`: phóng to.
+
+Các file nằm trực tiếp trong `web/`, được tải theo thứ tự trong `index.html`. Không cần npm hoặc build frontend. Dữ liệu JSON/GZIP giữ nguyên. Bảng xếp hạng dùng dropdown chỉ tiêu, tab nhóm và một màu chủ đạo.

@@ -1,22 +1,128 @@
 'use strict';
 
 // TRANG PHÂN CỤM KHÁCH HÀNG
-const strategies = [
-    'Nhắc mua có chọn lọc với ngân sách giới hạn; khảo sát nguyên nhân.',
-    'Gợi ý bổ sung danh mục đã mua; thử thông điệp theo chu kỳ.',
-    'Duy trì trải nghiệm, chăm sóc ưu tiên và quyền lợi có kiểm soát.'
+const clusterAlgorithms = [
+    ['main', 'K-Means (Đã chọn)'],
+    ['K-Means', 'K-Means (Thực nghiệm)'],
+    ['Hierarchical', 'Hierarchical'],
+    ['GMM', 'GMM'],
+    ['DBSCAN', 'DBSCAN']
 ];
 
+const clusterWindows = [
+    ['all', 'Tất cả khách hàng'],
+    ['30', 'Trong 30 ngày'],
+    ['90', '31 – 90 ngày'],
+    ['365', '91 – 365 ngày'],
+    ['old', 'Trên 365 ngày']
+];
+
+// 1. Chọn mô hình gốc và tập khách hàng phù hợp hai điều kiện lọc.
+// Không huấn luyện lại, không tính lại Silhouette hay Davies–Bouldin.
+function selectedClusterModel() {
+    const main = state.clusterAlgorithm === 'main';
+    const key = main
+        ? 'main'
+        : `${state.clusterAlgorithm}-${state.clusterAlgorithm === 'DBSCAN' ? 0 : state.clusterK}`;
+
+    const original = main ? D.cluster : D.clusterViews?.[key];
+    const filterKey = `${state.clusterWindow}:${state.clusterSegment}`;
+    const filtered = filterKey === 'all:all'
+        ? original
+        : D.clusterFilteredViews?.[key]?.[filterKey];
+
+    return { main, key, original, filtered };
+}
+
+// 2. Bốn bộ lọc cùng hàng trên màn hình đủ rộng.
+function clusterField(title, id, control) {
+    return `<label class="cluster-filter-field" for="${id}">
+        <span>${esc(title)}</span>
+        ${control}
+    </label>`;
+}
+
+function clusterControls(main, original, available) {
+    const model = state.clusterAlgorithm;
+    const dbscan = model === 'DBSCAN';
+    const options = main || dbscan
+        ? [[main ? '3' : '0', main ? 'K = 3' : `Tự xác định (${original?.actualK ?? '—'} cụm)`]]
+        : Object.keys(D.clusterViews || {})
+            .filter(key => key.startsWith(`${model}-`))
+            .map(key => Number(key.split('-').at(-1)))
+            .sort((a, b) => a - b)
+            .map(k => [k, `K = ${k}`]);
+
+    const k = option('clusterK', options, dbscan ? '0' : state.clusterK);
+    const kControl = main || dbscan ? k.replace('<select ', '<select disabled ') : k;
+    const segmentOptions = [
+        ['all', 'Tất cả phân cụm'],
+        ...(original?.segments || []).map(s => [
+            s.rawCluster ?? s.cluster,
+            main
+                ? ['Giá trị tích lũy thấp', 'Giá trị trung gian', 'Giá trị tích lũy cao'][s.rawCluster ?? s.cluster]
+                : s.name
+        ])
+    ];
+
+    return `<div class="cluster-toolbar">
+        ${clusterField('Mô hình phân cụm', 'clusterAlgorithm', option('clusterAlgorithm', clusterAlgorithms, model))}
+        ${clusterField('Số cụm', 'clusterK', kControl)}
+        ${clusterField('Lần mua gần nhất', 'clusterWindow', option('clusterWindow', clusterWindows, state.clusterWindow))}
+        ${clusterField('Phân cụm khách hàng', 'clusterSegment', option('clusterSegment', segmentOptions, state.clusterSegment))}
+        <button type="button" class="primary cluster-export" data-action="export" ${available ? '' : 'disabled'}>
+            ${icon('file_download')} Xuất phân cụm
+        </button>
+    </div>`;
+}
+
+// 3. KPI phản ánh tập khách đang xem; chỉ số ML thuộc mô hình gốc.
+function clusterMetrics(c, original, main) {
+    const visible = c?.actualK ?? 0;
+    const n = c?.n ?? 0;
+    const active = c?.active60 ?? 0;
+    const scope = main ? `${fmt(original.n)} khách đủ điều kiện` : `Mẫu RFM ${fmt(original.n)} khách`;
+    const db = original.db == null ? 'Không có Davies–Bouldin' : `Davies–Bouldin: ${fmt(original.db, 4)}`;
+    return `<div class="grid four">
+        ${metric('TỔNG KHÁCH HÀNG', fmt(n), scope, 'groups')}
+        ${metric('KHÁCH HOẠT ĐỘNG', fmt(active), n ? pct(active / n) + ' có Recency ≤ 60 ngày' : 'Không có khách phù hợp', 'groups')}
+        ${metric('SỐ CỤM HIỂN THỊ', `${visible}/${original.actualK} cụm`, c?.noise ? `${fmt(c.noise)} điểm nhiễu | không tính là cụm` : 'Theo mô hình đã chọn', 'group_work')}
+        ${metric('SILHOUETTE SCORE', fmt(original.silhouette, 4), db + ' | mô hình gốc', 'verified')}
+    </div>`;
+}
+
+// 4. Kết xuất trang; tổ hợp rỗng không được tự động thay bằng dữ liệu toàn tập.
 function clusters() {
-    // 1. Chọn kết quả phân cụm chính thức hoặc đối chứng.
-    let main = state.clusterAlgorithm === 'main',
-        key = main ? (state.clusterWindow === 'all' ? 'main' : `main-${state.clusterWindow}`) : `${state.clusterAlgorithm}-${state.clusterAlgorithm === 'DBSCAN' ? 0 : state.clusterK}`,
-        c = key === 'main' ? D.cluster : D.clusterViews?.[key] || D.cluster,
-        net = c.segments.reduce((a, b) => a + b.net, 0);
-    let algo = main ? 'K-Means (TN1 – bàn giao)' : state.clusterAlgorithm;
-    let strategy = s => main ? strategies[s.rawCluster ?? s.cluster] : 'Chỉ đối chứng kỹ thuật; chưa thẩm định chiến lược.';
-    // 2. Chuẩn bị bảng xuất phân khúc.
+    const { main, original, filtered: c } = selectedClusterModel();
+
+    const algo = main ? 'K-Means' : state.clusterAlgorithm;
+
+    // Tiêu đề và bộ lọc phân cụm khách hàng
+    const header = head(
+        'Phân cụm khách hàng',
+        '',
+        clusterControls(main, original, Boolean(c?.n))
+    );
+
+    exportRows = [];
+
+    if (!original) {
+        return header + '<div class="card empty">Không có kết quả cho cấu hình đã chọn.</div>';
+    }
+
+    const metrics = clusterMetrics(c, original, main);
+    if (!c?.n) {
+        const message = c === null
+            ? 'Không có khách hàng phù hợp với bộ lọc.'
+            : 'Chưa có dữ liệu cho tổ hợp bộ lọc này.';
+        return header + metrics + `<div class="card empty">${message}</div>`;
+    }
+
+    // Xuất bảng tổng hợp đúng mô hình và bộ lọc hiện tại.
     exportRows = c.segments.map(s => ({
+        model: algo,
+        model_k: original.actualK,
+        recency_filter: clusterWindows.find(([v]) => v === state.clusterWindow)?.[1],
         cluster: s.rawCluster ?? s.cluster,
         segment: s.name,
         customers: s.n,
@@ -25,92 +131,34 @@ function clusters() {
         monetary_median: s.M,
         net: s.net
     }));
-    // 3. Bộ lọc thuật toán, số cụm và Recency.
-    let ctrls = option(
-        'clusterAlgorithm',
-        [
-        ['main', 'K-Means • bàn giao'],
-        ['K-Means', 'K-Means • đối chứng'],
-        ['GMM', 'GMM'],
-        ['Hierarchical', 'Hierarchical'],
-        ['DBSCAN', 'DBSCAN']
-    ],
-        state.clusterAlgorithm
-    ) + (main ? `<span class="badge">K = 3</span>` : state.clusterAlgorithm === 'DBSCAN' ? `<span class="badge">K tự xác định</span>` : option('clusterK', [
-        2, 3, 4, 5, 6
-    ].map(x => [x, 'K = ' + x]), state.clusterK)) + (main ? tabs(
-        'clusterWindow',
-        [['30', '30 ngày'], ['90', '90 ngày'], ['365', '12 tháng'], ['all', 'Toàn tập']],
-        state.clusterWindow
-    ) : '')
-        + `<button class="outline" data-action="clusterCompare">Đối chứng</button><button class="primary" data-action="export">${
-        icon('file_download')
-    } Xuất phân khúc</button>`;
-    // 4. Hiển thị KPI, PCA, RFM và hồ sơ phân khúc.
-    return head('Phân cụm khách hàng', `Mô hình học máy RFM • ${algo} • mốc 31/12/2022`, ctrls)
-        + `<div class="grid four">${
-        metric('TỔNG KHÁCH HÀNG', fmt(c.n), main ? 'Có đơn delivered đủ điều kiện' : 'Mẫu RFM 5.000 khách', 'groups')
-    }${
-        metric('KHÁCH HOẠT ĐỘNG', fmt(c.active60), pct(c.active60 / c.n) + ' có Recency ≤ 60 ngày', 'groups')
-    }${
-        metric('SỐ CỤM', String(c.actualK || 3) + ' cụm', c.noise ? fmt(c.noise) + ' điểm nhiễu' : algo, 'group_work')
-    }${
-        metric(
-        'SILHOUETTE SCORE',
-        fmt(c.silhouette, 4),
-        c.db != null ? 'Davies–Bouldin: ' + fmt(c.db, 4) : 'Không tính lại chỉ số khi lọc',
-        'verified'
-    )
-    }</div>`
-        + card(
+
+    const pca = card(
         'Phân tán cụm khách hàng (2D PCA Cluster Map)',
-        c.source,
+        main ? 'Dữ liệu RFM của khách hàng đủ điều kiện' : c.source,
         pcaChart(c)
-        + `<div class="chart-footer"><span>Hai trục PCA giải thích ${
-        pct(c.variance.reduce((a, b) => a + b, 0))
-    } phương sai của tập fit.</span><span>${
-        fmt(c.pca.length)
-    } điểm hiển thị</span></div>`,
+            + `<div class="chart-footer"><span>Hai trục PCA giải thích ${pct(c.variance.reduce((a, b) => a + b, 0))} phương sai của tập fit.</span><span>${fmt(c.pca.length)} điểm hiển thị</span></div>`,
         legend(c.segments.map(s => s.name), c.segments.map(s => colors[s.cluster % colors.length]))
-    )
-        + `<div class="grid two">${
-        card(
+    );
+
+    const rfm = card(
         'Phân bố chỉ số RFM',
         'Số khách theo các khoảng giá trị',
         histChart(c.hist[state.hist], c),
         tabs('hist', [['Recency', 'Recency (R)'], ['Frequency', 'Frequency (F)'], ['Monetary', 'Monetary (M)']], state.hist)
-    )
-    }${
-        card(
+    );
+
+    const composition = card(
         'Tỷ trọng từng phân khúc khách hàng',
-        'Quy mô phân bổ khách đủ điều kiện',
-        donut(c.segments.map(s => ({ name: s.name, n: s.n })), fmt(c.n))
-    )
-    }</div><section class="card table-card"><div class="card-head"><div><h2>Hồ sơ chi tiết phân khúc RFM</h2><p class="subtitle">Trung vị trên thang gốc ${
-        main ? 'và đề xuất hành động từ PC06' : '• đối chứng kỹ thuật'
-    }</p></div><span class="badge">${
-        main ? 'combined_v1' : 'Mẫu 5.000'
-    }</span></div>${
-        table([
-        'PHÂN KHÚC & RFM', 'QUY MÔ TỆP', 'NET TB / KHÁCH', 'TẦN SUẤT MUA', 'ĐỊNH HƯỚNG HÀNH ĐỘNG'
-    ], c.segments.map(s => [
-        `<b><i class="dot" style="background:${
-            colors[s.cluster % colors.length]
-        }"></i>${
-            esc(s.name)
-        }</b><small>R: ${
-            fmt(s.R)
-        } ngày • F: ${
-            fmt(s.F)
-        } • M: ${
-            money(s.M)
-        }</small>`,
-        `${fmt(s.n)}<small>${pct(s.n / c.n)} tổng khách</small>`,
-        `${money(s.avgM)}<small>${pct(s.net / net)} tổng Net</small>`,
-        `${fmt(s.avgF, 1)} đơn/khách<small>Toàn lịch sử đủ điều kiện</small>`,
-        esc(strategy(s))
-    ]))
-    }</section><div class="grid three">${
-        c.segments.map(s => mini('groups', s.name, pct(s.net / net) + ' Net', strategy(s))).join('')
-    }</div>`;
+        'Quy mô khách hàng phù hợp bộ lọc',
+        donut(c.segments.map(s => ({
+            name: s.name,
+            n: s.n,
+            color: colors[s.cluster % colors.length]
+        })), fmt(c.n))
+    );
+
+    return header
+        + metrics
+        + pca
+        + `<div class="grid two">${rfm}${composition}</div>`;
 }
