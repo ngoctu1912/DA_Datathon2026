@@ -61,7 +61,7 @@ async function load() {
     isLoading = true;
     setRefreshLoading(true);
     try {
-        const response = await fetch('dashboard.json', { cache: 'no-store' });
+        const response = await fetch('data/dashboard.json', { cache: 'no-store' });
         if (!response.ok)
             throw new Error('HTTP ' + response.status);
         const newData = await response.json();
@@ -87,7 +87,7 @@ async function load() {
         else {
             const page = pages.find(p => p[0] === location.hash.slice(1)) || pages[0];
             app.innerHTML = head(page[1], '') + `<div class="card error"><h2>Không đọc được dữ liệu</h2>
-                <p>${esc(error.message)}. Hãy mở ứng dụng bằng HTTP server và kiểm tra dashboard.json.</p></div>`;
+                <p>${esc(error.message)}. Hãy mở ứng dụng bằng HTTP server và kiểm tra data/dashboard.json.</p></div>`;
         }
     }
     finally {

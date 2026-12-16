@@ -4,7 +4,7 @@
 
 ## 1. Chạy ngay (Linux, Windows, macOS)
 
-Giải nén và mở thư mục `Analytix` trong VS Code. Dữ liệu tổng hợp đã có sẵn, không cần tải lại Kaggle, cài thư viện ML hay mở Jupyter để xem dashboard.
+Giải nén và mở thư mục `app` trong VS Code. Dữ liệu tổng hợp đã có sẵn, không cần tải lại Kaggle, cài thư viện ML hay mở Jupyter để xem dashboard.
 
 ```bash
 python run_local.py
@@ -27,7 +27,7 @@ mvn clean package
 java -jar target/datascope-1.0.0.jar
 ```
 
-Mở http://localhost:8080. Spring Boot phục vụ giao diện và hai API GET `/api/dashboard`, `/api/health`. Giao diện dùng đường dẫn tương đối `dashboard.json` để chạy được cả Spring Boot lẫn hosting tĩnh. Java không huấn luyện mô hình ML; giữ nguyên pipeline Python của đồ án. Không cần cơ sở dữ liệu riêng cho bản trình bày.
+Mở http://localhost:8080. Spring Boot phục vụ giao diện và hai API GET `/api/dashboard`, `/api/health`. Giao diện dùng đường dẫn tương đối `data/dashboard.json` để chạy được cả Spring Boot lẫn hosting tĩnh. Java không huấn luyện mô hình ML; giữ nguyên pipeline Python của đồ án. Không cần cơ sở dữ liệu riêng cho bản trình bày.
 
 Docker (nếu đã cài Docker):
 
@@ -36,45 +36,59 @@ docker build -t datascope .
 docker run --rm -p 8080:8080 datascope
 ```
 
-## 3. Cấu trúc
+## 3. Cấu trúc mã nguồn
 
-```
-Analytix/
+```text
+app/
 ├── web/
-│   ├── index.html                 # khung giao diện, sidebar, header
-│   ├── style.css                  # thiết kế giao diện responsive
-│   ├── app.js                     # khởi động, nạp dữ liệu, điều hướng
-│   ├── common.js                  # cấu hình, trạng thái, thành phần chung
-│   ├── charts.js                  # biểu đồ SVG và tổng hợp thời gian
-│   ├── overview.js                # trang Tổng quan
-│   ├── customers.js               # trang Phân tích kinh doanh
-│   ├── clusters.js                # trang Phân cụm khách hàng
-│   ├── forecast.js                # trang Dự báo doanh thu
-│   ├── models.js                  # trang Mô hình ML
-│   ├── interactions.js            # bộ lọc, nút bấm, dialog, xuất CSV
-│   └── dashboard.json             # dữ liệu tổng hợp, thụt lề 2 dấu cách
-├── backend/
-│   ├── DataScopeApplication.java  # Spring Boot và API
-│   └── application.properties
-├── tools/
-│   ├── run_forecast.py
-│   ├── build_data.py
-│   ├── cluster_views.py
-│   └── requirements.txt
-├── .github/workflows/pages.yml     # xuất bản website tĩnh
+│   ├── index.html                   # Điểm vào của ứng dụng
+│   ├── assets/                      # CSS, logo, favicon
+│   │   ├── css/style.css
+│   │   └── images/
+│   ├── core/                        # Trạng thái, điều hướng, tương tác
+│   │   ├── common.js
+│   │   ├── app.js
+│   │   └── interactions.js
+│   ├── shared/charts/               # Biểu đồ và thao tác dùng chung
+│   │   ├── time_series.js
+│   │   ├── bar_charts.js
+│   │   ├── composition.js
+│   │   ├── advanced_helpers.js
+│   │   └── chart_zoom.js
+│   ├── overview/overview.js         # Trang Tổng quan
+│   ├── bai_toan_1_kinh_doanh/
+│   │   ├── business_page.js         # Điều hướng 6 nghiệp vụ, bộ lọc
+│   │   ├── business_data.js         # Nạp dữ liệu theo khoảng ngày
+│   │   ├── business_views.js        # Hàm nghiệp vụ dùng chung
+│   │   ├── business_charts.js       # Biểu đồ nghiệp vụ
+│   │   └── nghiep_vu/               # sales, people, orders, returns,
+│   │                                # inventory, marketing
+│   ├── bai_toan_2_phan_cum/
+│   │   ├── clusters.js              # Trang phân cụm, hồ sơ RFM
+│   │   ├── cluster_charts.js        # PCA, phân bố RFM
+│   │   └── cluster_evaluation.js    # So sánh thuật toán, đánh giá
+│   ├── bai_toan_3_du_bao/
+│   │   ├── forecast.js              # Dự báo Revenue và COGS
+│   │   ├── residual_chart.js        # Phân bố phần dư dự báo
+│   │   └── forecast_evaluation.js   # MAE, RMSE, R², chi tiết mô hình
+│   ├── model_evaluation/            # Khung trang Đánh giá mô hình
+│   │   ├── models_page.js
+│   │   └── model_components.js
+│   └── data/                        # Dữ liệu tổng hợp đã tính sẵn
+│       ├── dashboard.json
+│       └── business_*.json.gz
+├── backend/                         # Spring Boot và API
+├── tools/                           # Python tạo dữ liệu, chạy dự báo
+├── .github/workflows/pages.yml
 ├── pom.xml
 ├── Dockerfile
 ├── run_local.py
 └── README.md
 ```
 
-Maven được cấu hình trong `pom.xml` để đọc Java từ `backend/` và đóng gói `web/` vào `static/` của JAR. Không cần tạo lại cây `src/main/`. GitHub Pages chỉ xuất bản thư mục `web/`.
+Mã JavaScript vẫn dùng script thường với `defer`, giữ thứ tự phụ thuộc trong `index.html`; không yêu cầu npm hoặc build frontend. Các thành phần dùng chung giữ nguyên trạng thái `D`, `state` và các hàm toàn cục. Không tải các bản sao cũ nằm trong `web/business/` và `web/charts/`: bản mới đã loại hai thư mục không được HTML sử dụng, đồng thời chia mã thực tế từ `charts.js` và `models.js` theo chức năng. Dữ liệu, thuật toán và kết quả không được tính lại.
 
-### Chỉnh sửa giao diện
-
-Mỗi trang có một file JS riêng trong `web/`. Sửa HTML khung ở `index.html`, màu sắc và bố cục ở `style.css`, biểu đồ ở `charts.js`. Các file JS dùng chung trạng thái `D`, `state` và các hàm từ `common.js`. Không đổi thứ tự script trong HTML nếu chưa kiểm tra phụ thuộc. `app.js` chỉ nạp dữ liệu, điều hướng và khởi động; xử lý nút bấm và CSV ở `interactions.js`.
-
-`dashboard.json` được tạo tự động, định dạng 2 dấu cách và giữ nguyên các giá trị dữ liệu. Không cần sửa từng dòng bằng tay; khi cập nhật đồ án hãy chạy `tools/build_data.py`. Trong VS Code có thể thu gọn từng object bằng chức năng Fold (gutter bên trái), tìm tên khóa bằng Ctrl+F.
+Maven đọc Java từ `backend/`, đóng gói toàn bộ `web/` vào `static/` của JAR; GitHub Pages vẫn xuất bản `web/`. API `/api/dashboard` đọc `static/data/dashboard.json`. `tools/build_data.py`, `tools/business_ranges.py`, `tools/business_details.py` ghi mặc định vào `web/data/`.
 
 ## 4. Import lại dữ liệu khi đồ án thay đổi
 
@@ -102,15 +116,15 @@ python tools/build_data.py ../DA_Datathon2026
 
 `run_forecast.py` thực thi các code cell của notebook `06_du_bao/02_mo_hinh.ipynb` theo thứ tự; tạo `forecast_predictions.csv` (validation/test) và `future_predictions.csv` (refit toàn lịch sử 2012–2022, 548 ngày tương lai theo sample_submission.csv). Nó ghi các đầu ra vào `data/model/du_bao/` của đồ án, không thay đổi raw CSV và không sửa notebook. Nếu hai file này đã tồn tại, có thể bỏ qua bước chạy forecast. Bài 2 dùng CSV `data/model/phan_khuc/combined_v1/ket_qua_phan_cum.csv`; huấn luyện lại Bài 2 bằng các notebook PC01–PC06 trong đồ án trước khi import nếu cần.
 
-`build_data.py` đọc các CSV nguồn và kết quả mô hình, tạo `web/dashboard.json`. Tải lại trang trong trình duyệt để nạp dữ liệu mới khi chạy static server; nếu đã đóng gói JAR thì đóng gói lại để cập nhật resource. Không cần xuất nhiều bảng CSV phụ. Bản hiện tại đã tạo dữ liệu từ ZIP thật và đã refit dự báo 2023–2024; sai số test không phải điểm Kaggle.
+`build_data.py` đọc các CSV nguồn và kết quả mô hình, tạo `web/data/dashboard.json`. Tải lại trang trong trình duyệt để nạp dữ liệu mới khi chạy static server; nếu đã đóng gói JAR thì đóng gói lại để cập nhật resource. Không cần xuất nhiều bảng CSV phụ. Bản hiện tại đã tạo dữ liệu từ ZIP thật và đã refit dự báo 2023–2024; sai số test không phải điểm Kaggle.
 
 ## 5. Chức năng
 
-- Tổng quan: KPI theo khoảng ngày tùy chọn, Revenue/COGS, quy mô cụm, dự báo 90 ngày.
+- Tổng quan: KPI theo khoảng ngày tùy chọn, Revenue/COGS, quy mô cụm, biểu đồ doanh thu dự báo 90 ngày (Revenue).
 - Phân tích kinh doanh: giữ nội dung mẫu phân tích kinh doanh; lọc kỳ, danh mục, khu vực, trạng thái; biểu đồ ngày/tháng/quý/năm (toàn lịch sử tối thiểu theo tháng), đơn hàng, hoàn trả, top sản phẩm, khuyến mãi, cảnh báo tồn kho. Kỳ được tính lùi từ ngày cuối dữ liệu 31/12/2022, không theo ngày hiện tại.
 - Phân cụm khách hàng: K-Means TN1 k=3 từ CSV bàn giao, PCA, phân bố RFM, hồ sơ cụm, bộ lọc Recency; đối chứng K-Means/GMM/Hierarchical k=2–6 và DBSCAN trên mẫu 5.000 khách. Chọn thuật toán và số cụm để xem các kết quả đã tính. Không nhầm nhãn đối chứng với nhãn bàn giao.
-- Dự báo doanh thu: chọn mô hình, chỉ tiêu Revenue/COGS, 30/90/180/548 ngày, test hoặc kỳ Kaggle; đường thực tế/dự báo, metric test, residual, bảng so sánh, siêu tham số, xuất submission đủ 548 ngày và đúng 3 cột. Huấn luyện thực hiện qua script Python ở mục 4.
-- Mô hình ML: hai tab Phân cụm khách hàng và Dự báo doanh thu. Phân cụm đọc 14 cấu hình K-Means toàn tập và 36 cấu hình đối chứng từ bảng đã lưu trong PC03; không trộn hai phạm vi đánh giá. Dự báo giữ bảng so sánh validation/test và biểu đồ sai số. Làm mới mặc định về Phân cụm / K-Means toàn tập; tab Dự báo mặc định Validation.
+- Dự báo doanh thu và giá vốn: chọn mô hình, chỉ tiêu Revenue/COGS, 30/90/180/548 ngày, test hoặc kỳ Kaggle; đường thực tế/dự báo, metric test, residual, bảng so sánh, siêu tham số, xuất submission đủ 548 ngày và đúng 3 cột. Huấn luyện thực hiện qua script Python ở mục 4.
+- Mô hình ML: hai tab Phân cụm khách hàng và Dự báo doanh thu và giá vốn. Phân cụm đọc 14 cấu hình K-Means toàn tập và 36 cấu hình đối chứng từ bảng đã lưu trong PC03; không trộn hai phạm vi đánh giá. Dự báo giữ bảng so sánh validation/test và biểu đồ sai số. Làm mới mặc định về Phân cụm / K-Means toàn tập; tab Dự báo mặc định Validation.
 
 ## 6. Đưa lên mạng để gửi link
 
@@ -182,8 +196,8 @@ là dữ liệu tổng hợp để tính đúng KPI, không chứa ID khách hà
 - Đặt lại chỉ khôi phục khoảng ngày; Làm mới khôi phục toàn bộ bộ lọc của trang.
 - KPI, Top sản phẩm/danh mục, hoàn trả, khuyến mãi và CSV dùng cùng phạm vi lọc. Tồn kho lấy ảnh chụp toàn hệ thống gần nhất tại hoặc trước ngày cuối kỳ (không có thì báo chưa có dữ liệu).
 - Khách hàng/đơn hàng được đếm không trùng. Tỷ lệ hoàn trả giữ cách tính theo ngày đặt đơn, không giới hạn ngày trả hàng.
-- `web/business_data.js` tổng hợp dữ liệu theo bộ lọc; `web/business_data.json.gz` lưu tổng hợp ngày, không chứa ID khách hàng, mã đơn hoặc địa chỉ. Dữ liệu này chỉ tải khi vào trang Phân tích kinh doanh.
-- `dashboard.json` và các mô hình gốc được giữ nguyên. Các nhóm `periods` cũ vẫn được lưu để đối chiếu, nhưng Bài toán 1 không còn sử dụng chúng để lọc.
+- `web/bai_toan_1_kinh_doanh/business_data.js` tổng hợp dữ liệu theo bộ lọc; `web/bai_toan_1_kinh_doanh/business_data.json.gz` lưu tổng hợp ngày, không chứa ID khách hàng, mã đơn hoặc địa chỉ. Dữ liệu này chỉ tải khi vào trang Phân tích kinh doanh.
+- `web/data/dashboard.json` và các mô hình gốc được giữ nguyên. Các nhóm `periods` cũ vẫn được lưu để đối chiếu, nhưng Bài toán 1 không còn sử dụng chúng để lọc.
 
 Tái tạo riêng dữ liệu Bài toán 1 khi CSV nguồn thay đổi (không huấn luyện lại ML):
 
@@ -209,7 +223,7 @@ Nếu chạy `tools/build_data.py` để cập nhật toàn bộ dashboard, dữ
 
 ### Tạo lại dữ liệu
 
-Các file `web/business_*.json.gz` là JSON nén GZIP, tải riêng từng tab. Không cần giải nén để chạy app. Trình duyệt hiện đại có `DecompressionStream` sẽ tự giải nén. `dashboard.json` và các trang ML giữ nguyên. Các file nén không xuất mã đơn hoặc mã khách. Dữ liệu đã tổng hợp vẫn cần được phép công khai trước khi deploy.
+Các file `web/data/business_*.json.gz` là JSON nén GZIP, tải riêng từng tab. Không cần giải nén để chạy app. Trình duyệt hiện đại có `DecompressionStream` sẽ tự giải nén. `web/data/dashboard.json` và các trang ML giữ nguyên. Các file nén không xuất mã đơn hoặc mã khách. Dữ liệu đã tổng hợp vẫn cần được phép công khai trước khi deploy.
 
 ```bash
 python3 tools/business_ranges.py /duong/dan/DA_Datathon2026
@@ -220,23 +234,25 @@ Script thứ hai đọc CSV gốc và notebook NV01–NV06, TH01; không huấn 
 
 ### Triển khai
 
-Thay thế bản app cũ bằng thư mục app mới (giữ thư mục `.vercel` đã liên kết ở `web/` nếu đang cập nhật cùng dự án). Xóa các bản `business_*.json` **không nén** còn sót của bản cũ để tránh tải dư lên hosting; giữ `dashboard.json`. Chạy local `python3 run_local.py`, kiểm tra đường dẫn Terminal. Từ thư mục `web` đã liên kết dự án Vercel, chạy `npx vercel --prod`. Chưa xác nhận môi trường hosting thực tế.
+Thay thế bản app cũ bằng thư mục app mới (giữ thư mục `.vercel` đã liên kết ở `web/` nếu đang cập nhật cùng dự án). Xóa các bản `business_*.json` **không nén** còn sót của bản cũ để tránh tải dư lên hosting; giữ `web/data/dashboard.json`. Chạy local `python3 run_local.py`, kiểm tra đường dẫn Terminal. Từ thư mục `web` đã liên kết dự án Vercel, chạy `npx vercel --prod`. Chưa xác nhận môi trường hosting thực tế.
 
-### Kiểm tra bản bàn giao
+### Kiểm tra bản bàn giao trước khi tái cấu trúc
 
-Chromium: nạp HTML/CSS/JS và dữ liệu GZIP thực tế qua bộ giả lập fetch cục bộ; kiểm tra chuyển sáu tab, bộ lọc, một ngày, kỳ không có snapshot, Làm mới, sidebar di động và bốn trang còn lại. Không phát hiện pageerror. Kiểm tra trực tiếp hosting chưa thực hiện. Đối chiếu CSV: 646.945 đơn, 90.246 khách có đơn, 67.888 khách mua lại (mọi trạng thái), 39.939 dòng returns, 3.640 đơn Refund vượt Payment >0,05 ĐVT, 296 mã đạt 80% quantity delivered. Khoảng 01/08–31/10/2021: 7.487 đơn, 6.731 khách; Revenue 208,81 triệu và COGS 221,54 triệu. `dashboard.json`, logo, và mã nguồn bốn trang khác không đổi.
+Chromium: nạp HTML/CSS/JS và dữ liệu GZIP thực tế qua bộ giả lập fetch cục bộ; kiểm tra chuyển sáu tab, bộ lọc, một ngày, kỳ không có snapshot, Làm mới, sidebar di động và bốn trang còn lại. Không phát hiện pageerror. Kiểm tra trực tiếp hosting chưa thực hiện. Đối chiếu CSV: 646.945 đơn, 90.246 khách có đơn, 67.888 khách mua lại (mọi trạng thái), 39.939 dòng returns, 3.640 đơn Refund vượt Payment >0,05 ĐVT, 296 mã đạt 80% quantity delivered. Khoảng 01/08–31/10/2021: 7.487 đơn, 6.731 khách; Revenue 208,81 triệu và COGS 221,54 triệu. `web/data/dashboard.json`, logo, và mã nguồn bốn trang khác không đổi.
 
 
-## Mã nguồn giao diện sau khi tổ chức lại
+## Cập nhật từ phiên bản cũ
 
-- `web/business_views.js`: tải dữ liệu và các hàm dùng chung của Bài toán 1.
-- `web/business_sales.js`: bán hàng và bảng xếp hạng.
-- `web/business_people.js`: khách hàng.
-- `web/business_orders.js`: đơn hàng.
-- `web/business_returns.js`: hoàn trả.
-- `web/business_inventory.js`: tồn kho.
-- `web/business_marketing.js`: marketing.
-- `web/customers.js`: điều hướng sáu tab, bộ lọc ngày.
-- `web/charts.js`: các hàm vẽ biểu đồ; `web/chart_zoom.js`: phóng to.
+1. Dừng server cũ (Ctrl+C), sao lưu thư mục `app` hiện tại.
+2. Thay toàn bộ thư mục `app` bằng bản mới; không chỉ chép đè vì đường dẫn đã thay đổi. Nếu có `.vercel` hoặc cấu hình riêng, giữ lại sau khi kiểm tra.
+3. Chạy `python run_local.py` từ thư mục `app`, mở URL Terminal thông báo.
+4. Khi triển khai, đóng gói lại JAR/Docker hoặc deploy lại thư mục `web`.
 
-Các file nằm trực tiếp trong `web/`, được tải theo thứ tự trong `index.html`. Không cần npm hoặc build frontend. Dữ liệu JSON/GZIP giữ nguyên. Bảng xếp hạng dùng dropdown chỉ tiêu, tab nhóm và một màu chủ đạo.
+Không cần huấn luyện lại hoặc tạo lại JSON/GZIP để xem bản đã đóng gói. Các file `data` trong `web` là dữ liệu phục vụ giao diện, không thay thế dữ liệu raw/model của đồ án.
+
+## Kiểm tra bản tái cấu trúc
+
+- 27 file JavaScript qua `node --check`; tất cả file Python qua kiểm tra cú pháp AST.
+- Kiểm tra toàn bộ đường dẫn tài nguyên HTML và các tệp bắt buộc của trình khởi chạy.
+- 8 tệp JSON/GZIP và 3 tệp hình ảnh giữ nguyên SHA-256.
+- Chưa xác nhận toàn bộ luồng tương tác trên trình duyệt: môi trường kiểm tra chặn điều hướng HTTP, kiểm thử offline hết thời gian. Chưa build Maven/Docker hoặc triển khai hosting.

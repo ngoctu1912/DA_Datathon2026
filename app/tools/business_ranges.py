@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import pandas as pd
 
-DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / 'web/business_data.json.gz'
+DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / 'web/data/business_data.json.gz'
 
 
 def read_source(raw):

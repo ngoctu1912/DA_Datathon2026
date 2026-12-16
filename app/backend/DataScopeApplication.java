@@ -21,7 +21,7 @@ public class DataScopeApplication {
     @GetMapping(value = "/api/dashboard", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Resource> dashboard() {
         return ResponseEntity.ok().cacheControl(CacheControl.noCache())
-                .body(new ClassPathResource("static/dashboard.json"));
+                .body(new ClassPathResource("static/data/dashboard.json"));
     }
 
     @GetMapping(value = "/api/health", produces = MediaType.APPLICATION_JSON_VALUE)

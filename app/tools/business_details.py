@@ -292,5 +292,5 @@ def build(root, out):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('project',type=Path)
-    p.add_argument('--out',type=Path,default=Path(__file__).resolve().parents[1]/'web')
+    p.add_argument('--out',type=Path,default=Path(__file__).resolve().parents[1]/'web/data')
     a=p.parse_args(); build(a.project,a.out)

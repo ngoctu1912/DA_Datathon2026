@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Analytix | Datathon 2026</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="analytix-favicon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/images/analytix-favicon.png">
 
     <!-- Font chữ và định dạng giao diện -->
-    <link rel="stylesheet" href="style.css?v=b87801e6a273">
+    <link rel="stylesheet" href="assets/css/style.css?v=b87801e6a273">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Material+Symbols+Outlined:wght@400&amp;display=swap">
 </head>
 <body>
@@ -17,7 +17,7 @@
             <!-- Logo ứng dụng -->
             <div class="brand">
                 <div class="brand-logo">
-                    <img src="analytix-logo.png" alt="Analytix">
+                    <img src="assets/images/analytix-logo.png" alt="Analytix">
                 </div>
             </div>
 
@@ -43,7 +43,7 @@
 
     <!-- 2. KHU VỰC NỘI DUNG CHÍNH -->
     <div class="shell">
-        <!-- Nội dung của 5 trang được hiển thị từ các file JavaScript riêng -->
+        <!-- Nội dung 5 trang được tổ chức theo từng nhóm chức năng và bài toán -->
         <main id="app" aria-live="polite">
             <div class="card">Đang đọc dữ liệu đồ án…</div>
         </main>
@@ -61,27 +61,36 @@
 
     <!-- 4. JAVASCRIPT: tải theo thứ tự phụ thuộc (defer) -->
     <!-- Cấu hình và biểu đồ dùng chung -->
-    <script src="common.js?v=5c6faf7326c1" defer></script>
-    <script src="charts.js?v=8119f1bf3217" defer></script>
+    <script src="core/common.js?v=d12757a84563" defer></script>
+    <script src="shared/charts/time_series.js?v=27771fd65081" defer></script>
+    <script src="shared/charts/bar_charts.js?v=da15793f4bf0" defer></script>
+    <script src="shared/charts/composition.js?v=c58ae6a12949" defer></script>
+    <script src="bai_toan_2_phan_cum/cluster_charts.js?v=ba1366dcce66" defer></script>
+    <script src="shared/charts/advanced_helpers.js?v=a3a6336e71a0" defer></script>
+    <script src="bai_toan_1_kinh_doanh/business_charts.js?v=3b692b07acd7" defer></script>
+    <script src="bai_toan_3_du_bao/residual_chart.js?v=014f040e8453" defer></script>
 
-    <!-- Nội dung của từng trang; forecast.js cung cấp hàm đánh giá chung -->
-    <script src="forecast.js?v=f04b3be08b2f" defer></script>
-    <script src="overview.js?v=3879bbad9d66" defer></script>
-    <script src="business_data.js?v=4affbeb49d00" defer></script>
-    <script src="business_views.js?v=54b925b7c806" defer></script>
-    <script src="business_sales.js?v=16609adb39af" defer></script>
-    <script src="business_people.js?v=88898adc3eb2" defer></script>
-    <script src="business_orders.js?v=ba3c8fc2ff31" defer></script>
-    <script src="business_returns.js?v=675306f3ea5d" defer></script>
-    <script src="business_inventory.js?v=7ac4bab14112" defer></script>
-    <script src="business_marketing.js?v=8f924aa9dbd3" defer></script>
-    <script src="customers.js?v=43e023c9004f" defer></script>
-    <script src="clusters.js?v=0dd2e0c6102c" defer></script>
-    <script src="models.js?v=decaef27f493" defer></script>
+    <!-- Nội dung từng trang và kết quả thực nghiệm; forecast.js cung cấp hàm đánh giá chung -->
+    <script src="bai_toan_3_du_bao/forecast.js?v=635acb383e51" defer></script>
+    <script src="overview/overview.js?v=106e4d857579" defer></script>
+    <script src="bai_toan_1_kinh_doanh/business_data.js?v=5c774b1255cd" defer></script>
+    <script src="bai_toan_1_kinh_doanh/business_views.js?v=cbbd0ca7ae51" defer></script>
+    <script src="bai_toan_1_kinh_doanh/nghiep_vu/sales.js?v=9e04aa123566" defer></script>
+    <script src="bai_toan_1_kinh_doanh/nghiep_vu/people.js?v=42b69d38f87e" defer></script>
+    <script src="bai_toan_1_kinh_doanh/nghiep_vu/orders.js?v=68a7a6d47d3e" defer></script>
+    <script src="bai_toan_1_kinh_doanh/nghiep_vu/returns.js?v=37a0824476f3" defer></script>
+    <script src="bai_toan_1_kinh_doanh/nghiep_vu/inventory.js?v=11383905bec0" defer></script>
+    <script src="bai_toan_1_kinh_doanh/nghiep_vu/marketing.js?v=05eb545a30ca" defer></script>
+    <script src="bai_toan_1_kinh_doanh/business_page.js?v=7790472b41e3" defer></script>
+    <script src="bai_toan_2_phan_cum/clusters.js?v=10124946c146" defer></script>
+    <script src="model_evaluation/models_page.js?v=d24a5045db46" defer></script>
+    <script src="model_evaluation/model_components.js?v=4ec2bc8f87f2" defer></script>
+    <script src="bai_toan_2_phan_cum/cluster_evaluation.js?v=05f8b7a854ba" defer></script>
+    <script src="bai_toan_3_du_bao/forecast_evaluation.js?v=40b3a3b5fd58" defer></script>
 
     <!-- Tương tác, xuất CSV và khởi động ứng dụng -->
-    <script src="interactions.js?v=50e05a272bb5" defer></script>
-    <script src="chart_zoom.js?v=071872beb01a" defer></script>
-    <script src="app.js?v=04ab219ade20" defer></script>
+    <script src="core/interactions.js?v=50e05a272bb5" defer></script>
+    <script src="shared/charts/chart_zoom.js?v=071872beb01a" defer></script>
+    <script src="core/app.js?v=ced63060ec04" defer></script>
 </body>
 </html>

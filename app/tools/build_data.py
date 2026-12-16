@@ -14,7 +14,7 @@ from cluster_filters import build_filtered_views
 from business_ranges import build_range_data, save_range_data
 
 # 1. CÁC HÀM ĐỌC VÀ CHUYỂN ĐỔI DỮ LIỆU
-DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / 'web/dashboard.json'
+DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / 'web/data/dashboard.json'
 
 
 def read_csv(raw_dir, name, **options):
@@ -355,7 +355,7 @@ def read_cluster_experiments(notebook):
         'sample': json.loads(sample.to_json(orient='records', double_precision=10)),
     }
 
-# 4. BÀI TOÁN 3 - DỰ BÁO DOANH THU
+# 4. BÀI TOÁN 3 - DỰ BÁO DOANH THU VÀ GIÁ VỐN
 def build_forecast_data(data, model_dir, sales):
     """Tổng hợp dự báo và sai số; không tính metric cho kỳ chưa có nhãn."""
     prediction_path = model_dir / 'du_bao/forecast_predictions.csv'

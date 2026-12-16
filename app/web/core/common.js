@@ -5,7 +5,7 @@ const pages = [
     ['overview', 'Tổng quan', 'dashboard'],
     ['customers', 'Phân tích kinh doanh', 'monitoring'],
     ['clusters', 'Phân cụm khách hàng', 'group_work'],
-    ['forecast', 'Dự báo doanh thu', 'trending_up'],
+    ['forecast', 'Dự báo doanh thu và giá vốn', 'trending_up'],
     ['models', 'Đánh giá mô hình', 'memory']
 ];
 const colors = [

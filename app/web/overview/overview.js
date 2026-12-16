@@ -181,12 +181,12 @@ function overview() {
         '<span class="badge">3 cụm</span>'
     );
     const forecastChart = card(
-        'Dự báo doanh thu (+90 ngày)',
-        'Hybrid Ensemble | dự báo ngoài mẫu 2023',
+        'Dự báo doanh thu và giá vốn (+90 ngày)',
+        'Hybrid Ensemble | Biểu đồ doanh thu (Revenue) | dự báo ngoài mẫu 2023',
         lineChart(futureSeries, ['Thực tế', 'Dự báo'], 225, ['#64748b', '#465fd4'])
         + `<div class="chart-footer">
-                <span>MAE test: ${money(score?.mae)}</span>
-                <span>R² test: ${fmt(score?.r2, 4)}</span>
+                <span>MAE test (Revenue): ${money(score?.mae)}</span>
+                <span>R² test (Revenue): ${fmt(score?.r2, 4)}</span>
                 <button class="link" data-go="forecast">Chi tiết →</button>
             </div>`,
         legend(['Thực tế', 'Dự báo'], ['#64748b', '#465fd4'])
@@ -202,7 +202,7 @@ function overview() {
         mini('repeat', 'Khách mua lại', fmt(period.repeat) + ' khách', 'Có từ 2 đơn delivered trong kỳ'),
         mini(
             'trending_up',
-            'Dự báo 90 ngày',
+            'Doanh thu dự báo 90 ngày',
             next.length ? money(next.slice(0, 90).reduce((sum, row) => sum + row.Revenue, 0)) : 'Chưa có',
             '01/01/2023 – 31/03/2023; chưa có nhãn'
         )

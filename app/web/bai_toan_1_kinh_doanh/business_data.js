@@ -9,7 +9,7 @@ const DAY_MS = 86400000;
 // Hỗ trợ trình duyệt hiện đại; nếu server tự giải nén, đọc JSON trực tiếp.
 
 async function fetchBusinessJson(filename) {
-    const res = await fetch(filename + '.gz', { cache: 'no-store' });
+    const res = await fetch('data/' + filename + '.gz', { cache: 'no-store' });
     if (!res.ok)
         throw new Error(`HTTP ${res.status}`);
     const bytes = await res.arrayBuffer();

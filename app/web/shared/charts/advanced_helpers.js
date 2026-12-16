@@ -1,12 +1,10 @@
 'use strict';
-
+// BIỂU ĐỒ NGHIỆP VỤ — dùng chung thang đo, không lấy số liệu từ ảnh mẫu.
 const vizBlue = '#4658cb';
 const vizPalette = ['#4658cb', '#059669', '#e7a13e', '#9c80ea', '#64748b', '#dc6b82', '#668ee1', '#78b8b3'];
 const vizFixed = (v, d = 2) => Number(v).toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
 const vizCount = v => fmt(v);
-const vizShort = v => Math.abs(v) >= 1e9
-    ? fmt(v / 1e9, 1) + ' tỷ'
-    : Math.abs(v) >= 1e6 ? fmt(v / 1e6, 1) + ' tr' : Math.abs(v) >= 1e3 ? fmt(v / 1e3, 1) + 'k' : fmt(v, 1);
+const vizShort = v => Math.abs(v) >= 1e9 ? fmt(v / 1e9, 1) + ' tỷ' : Math.abs(v) >= 1e6 ? fmt(v / 1e6, 1) + ' tr' : Math.abs(v) >= 1e3 ? fmt(v / 1e3, 1) + 'k' : fmt(v, 1);
 const vizValid = rows => rows.filter(r => Number.isFinite(r.n) && r.n >= 0);
 const vizEmpty = () => '<div class="empty">Không có dữ liệu phù hợp.</div>';
 

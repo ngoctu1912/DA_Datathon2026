@@ -36,7 +36,7 @@ function seriesForecast(method, mode, n, target) {
         }))
     ];
 }
-// TRANG DỰ BÁO DOANH THU
+// TRANG DỰ BÁO DOANH THU VÀ GIÁ VỐN
 
 function forecast() {
     // 1. Chọn mô hình, mục tiêu và giai đoạn dự báo.
@@ -44,7 +44,7 @@ function forecast() {
     let opts = Object.keys(mode === 'future' ? f.future : f.test).filter(m => m !== 'Phương pháp được chọn');
     if (!opts.length)
         return head(
-            'Dự báo doanh thu',
+            'Dự báo doanh thu và giá vốn',
             'Chưa có đầu ra cho lựa chọn hiện tại',
             option('forecastMode', [['test', 'Tập test'], ['future', 'Dự báo ngoài mẫu']], mode)
         );
@@ -91,7 +91,7 @@ function forecast() {
         : 'GIÁ VỐN';
         
     return head(
-        'Dự báo doanh thu',
+        'Dự báo doanh thu và giá vốn',
         ``,
         option('method', opts.map(x => [x, short(x)]), m)
         + option(
