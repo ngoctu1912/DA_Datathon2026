@@ -1996,3 +1996,18 @@ dialog::backdrop {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* Điều chỉnh chiều rộng Sidebar trên máy tính */
+@media (min-width: 701px) {
+    .sidebar {
+        width: 270px;
+    }
+
+    .shell {
+        margin-left: 270px;
+    }
+
+    .sidebar a {
+        white-space: nowrap;
+    }
+}
